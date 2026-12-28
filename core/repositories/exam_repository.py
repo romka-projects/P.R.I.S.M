@@ -2,6 +2,14 @@ from core.date_utils import DateUtils
 from core.models import ExamRecord
 from core.repositories.base import BaseRepository
 
+PENDING_UNCOMPLETED_WHERE_SQL = (
+    "fatto = 0 AND nome NOT IN (SELECT nome FROM esami WHERE fatto = 1)"
+)
+ACTIVE_FORECAST_WHERE_SQL = (
+    "nome COLLATE NOCASE NOT IN "
+    "(SELECT DISTINCT nome COLLATE NOCASE FROM esami WHERE fatto = 1)"
+)
+
 
 class ExamRepository(BaseRepository):
     def get_states(self):
@@ -10,17 +18,17 @@ class ExamRepository(BaseRepository):
 
     def get_summary(self):
         done = self.count_completed()
-        self.cursor.execute("""
+        self.cursor.execute(f"""
             SELECT COUNT(DISTINCT nome)
             FROM esami
-            WHERE fatto = 0 AND nome NOT IN (SELECT nome FROM esami WHERE fatto = 1)
+            WHERE {PENDING_UNCOMPLETED_WHERE_SQL}
         """)
         return done, self.cursor.fetchone()[0]
 
     def get_pending(self):
-        self.cursor.execute("""
+        self.cursor.execute(f"""
             SELECT id, nome, data FROM esami
-            WHERE fatto = 0 AND nome NOT IN (SELECT nome FROM esami WHERE fatto = 1)
+            WHERE {PENDING_UNCOMPLETED_WHERE_SQL}
             ORDER BY id
         """)
         return [ExamRecord(*row) for row in self.cursor.fetchall()]
@@ -119,9 +127,9 @@ class ExamRepository(BaseRepository):
         return self.cursor.fetchone()[0] > 0
 
     def count_forecast(self):
-        self.cursor.execute("""
+        self.cursor.execute(f"""
             SELECT COUNT(*) FROM esami_previsione
-            WHERE nome COLLATE NOCASE NOT IN (SELECT DISTINCT nome COLLATE NOCASE FROM esami WHERE fatto = 1)
+            WHERE {ACTIVE_FORECAST_WHERE_SQL}
         """)
         return self.cursor.fetchone()[0]
 

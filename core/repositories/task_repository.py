@@ -9,12 +9,20 @@ from core.repositories.base import BaseRepository
 class TaskRepository(BaseRepository):
     VALID_RECURRENCES = ("daily", "weekly", "monthly")
 
+    @staticmethod
+    def _now_timestamp():
+        return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    def _ensure_default_recurring(self, ensure_recurring):
+        if ensure_recurring:
+            self.ensure_recurring_until(date.today() + timedelta(days=90))
+
     def add(self, title, subject="", due_date="", recurring_id=0):
         self._insert(title, subject, due_date, recurring_id)
         self.conn.commit()
 
     def _insert(self, title, subject="", due_date="", recurring_id=0):
-        created_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        created_at = self._now_timestamp()
         self.cursor.execute(
             """
             INSERT INTO tasks (titolo, materia, scadenza, completato, created_at, ricorrente_id)
@@ -30,7 +38,7 @@ class TaskRepository(BaseRepository):
         parsed_start = DateUtils.parse(start_date)
         if parsed_start is None:
             return 0, 0
-        created_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        created_at = self._now_timestamp()
         with self.conn:
             self.cursor.execute(
                 """
@@ -69,8 +77,7 @@ class TaskRepository(BaseRepository):
         return True
 
     def get_all(self, ensure_recurring=True):
-        if ensure_recurring:
-            self.ensure_recurring_until(date.today() + timedelta(days=90))
+        self._ensure_default_recurring(ensure_recurring)
         self.cursor.execute("""
             SELECT id, titolo, materia, scadenza, completato FROM tasks
             ORDER BY completato, created_at
@@ -78,8 +85,7 @@ class TaskRepository(BaseRepository):
         return [TaskRecord(row[0], row[1], row[2], row[3], bool(row[4])) for row in self.cursor.fetchall()]
 
     def get_for_tracker(self, ensure_recurring=True):
-        if ensure_recurring:
-            self.ensure_recurring_until(date.today() + timedelta(days=90))
+        self._ensure_default_recurring(ensure_recurring)
         self.cursor.execute("""
             SELECT tasks.id, tasks.titolo, tasks.materia, tasks.scadenza, tasks.completato,
                    COALESCE(tasks.ricorrente_id, 0), COALESCE(recurring_tasks.frequenza, '')
@@ -169,22 +175,8 @@ class TaskRepository(BaseRepository):
         day = min(value.day, monthrange(year, month)[1])
         return date(year, month, day)
 
-    def recurring_occurrence_exists(self, recurring_id, due_date):
-        self.cursor.execute(
-            "SELECT COUNT(*) FROM tasks WHERE ricorrente_id = ? AND scadenza = ?",
-            (recurring_id, due_date),
-        )
-        return self.cursor.fetchone()[0] != 0
-
-    def skip_exists(self, recurring_id, due_date):
-        self.cursor.execute(
-            "SELECT COUNT(*) FROM recurring_task_skips WHERE ricorrente_id = ? AND scadenza = ?",
-            (recurring_id, due_date),
-        )
-        return self.cursor.fetchone()[0] != 0
-
     def set_completed(self, task_id, completed=True):
-        completed_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S") if completed else ""
+        completed_at = self._now_timestamp() if completed else ""
         self.cursor.execute(
             "UPDATE tasks SET completato = ?, completed_at = ? WHERE id = ?",
             (int(completed), completed_at, task_id),

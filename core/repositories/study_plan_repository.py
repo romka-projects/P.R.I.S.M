@@ -1,18 +1,10 @@
 from collections import defaultdict
 
 from core.repositories.base import BaseRepository
+from core.repositories.exam_repository import ACTIVE_FORECAST_WHERE_SQL
 
 
 class StudyPlanRepository(BaseRepository):
-    def load(self):
-        self.cursor.execute("SELECT nome_piano, anno, materia FROM piani_studi ORDER BY anno, materia")
-        plans = defaultdict(list)
-        for name, year, subject in self.cursor.fetchall():
-            while len(plans[name]) < year:
-                plans[name].append([])
-            plans[name][year - 1].append(subject)
-        return plans
-
     def load_items(self):
         self.cursor.execute("SELECT nome_piano, anno, materia, cfu FROM piani_studi ORDER BY anno, materia")
         plans = defaultdict(list)
@@ -84,14 +76,7 @@ class StudyPlanRepository(BaseRepository):
             (plan_name,),
         )
         subject_completed = self.cursor.fetchone()[0]
-        self.cursor.execute(
-            """
-            SELECT COALESCE(SUM(cfu), 0) FROM attivita_extra
-            WHERE nome_piano = ? AND nome IN (SELECT DISTINCT nome FROM esami WHERE fatto = 1)
-            """,
-            (plan_name,),
-        )
-        extra_completed = self.cursor.fetchone()[0]
+        extra_completed = self.get_completed_extra_cfu(plan_name)
         return subject_completed + extra_completed, subject_total + extra_total
 
     def get_completed_cfu_by_year(self, plan_name="Triennale"):
@@ -116,9 +101,9 @@ class StudyPlanRepository(BaseRepository):
         return self.cursor.fetchone()[0]
 
     def get_forecast_cfu(self, plan_name="Triennale"):
-        forecast_subjects = """
+        forecast_subjects = f"""
             SELECT nome COLLATE NOCASE FROM esami_previsione
-            WHERE nome COLLATE NOCASE NOT IN (SELECT DISTINCT nome COLLATE NOCASE FROM esami WHERE fatto = 1)
+            WHERE {ACTIVE_FORECAST_WHERE_SQL}
         """
         self.cursor.execute(
             f"""
