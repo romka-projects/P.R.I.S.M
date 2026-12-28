@@ -19,8 +19,12 @@ ENV/
 # Local database, backups, and logs
 esami.db
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
 *.sqlite
 *.sqlite3
+*.tmp
 backups/
 *.log
 
