@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+ENV/
+
+# Tool caches
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# Local database, backups, and logs
+esami.db
+*.db
+*.sqlite
+*.sqlite3
+backups/
+*.log
+
+# Windows / IDE / agent local files
+*.lnk
+Thumbs.db
+desktop.ini
+.vscode/
+.agents/
+.codex/
