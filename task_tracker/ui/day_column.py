@@ -44,14 +44,8 @@ class TaskDayColumn(QFrame):
         is_today = (self.day_date == date.today())
         border_col = self.accent if is_today else AppTheme.BORDER_SOFT
 
-        self.setStyleSheet(f"""
-            QFrame#DayColCard {{
-                background-color: {AppTheme.CARD};
-                border: 1px solid {border_col};
-                border-radius: 10px;
-            }}
-        """)
         self.setObjectName("DayColCard")
+        self.setStyleSheet(AppTheme.card_stylesheet("DayColCard", border=border_col))
 
         outer_layout = QVBoxLayout(self)
         outer_layout.setContentsMargins(8, 10, 8, 10)
@@ -97,7 +91,6 @@ class TaskDayColumn(QFrame):
         # Scroll area for tasks
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
-        scroll.setStyleSheet("QScrollArea { border: none; background: transparent; }")
 
         tasks_widget = QWidget()
         tasks_widget.setStyleSheet("background: transparent;")

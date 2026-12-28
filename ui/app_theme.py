@@ -34,6 +34,17 @@ class AppTheme:
     YEAR_2 = "#a371f7"
     YEAR_3 = "#2ea043"
 
+    CHART_AREA = "#38bdf8"
+    DAY_ACCENTS = (
+        "#8b5cf6",
+        "#3b82f6",
+        "#06b6d4",
+        "#14b8a6",
+        "#facc15",
+        "#f97316",
+        "#ec4899",
+    )
+
     DEADLINE_INVALID = ("#21262d", "#8b949e")
     DEADLINE_PAST = ("#490202", "#ff7b72")
     DEADLINE_URGENT = ("#3e1f00", "#ffa657")
@@ -61,6 +72,105 @@ class AppTheme:
     @classmethod
     def apply_window(cls, window: QWidget):
         window.setStyleSheet(cls.stylesheet())
+
+    @classmethod
+    def color_with_alpha(cls, hex_color: str, alpha: int) -> QColor:
+        color = QColor(hex_color)
+        color.setAlpha(alpha)
+        return color
+
+    @classmethod
+    def card_stylesheet(cls, object_name, bg=None, border=None, hover_border=None, radius=10):
+        background = bg or cls.CARD
+        border_color = border or cls.BORDER
+        hover_rule = (
+            f"QFrame#{object_name}:hover {{ border-color: {hover_border}; }}"
+            if hover_border
+            else ""
+        )
+        return f"""
+            QFrame#{object_name} {{
+                background-color: {background};
+                border: 1px solid {border_color};
+                border-radius: {radius}px;
+            }}
+            {hover_rule}
+        """
+
+    @classmethod
+    def status_strip_stylesheet(cls, color, radius=5):
+        return f"""
+            background-color: {color};
+            border-top-left-radius: {radius}px;
+            border-bottom-left-radius: {radius}px;
+            border: none;
+        """
+
+    @classmethod
+    def badge_stylesheet(cls, bg, fg=None, radius=3, padding="1px 4px"):
+        text_color = fg or cls.TEXT_ON_DARK
+        return f"""
+            background-color: {bg};
+            color: {text_color};
+            border-radius: {radius}px;
+            padding: {padding};
+            border: none;
+        """
+
+    @classmethod
+    def button_stylesheet(
+        cls,
+        bg=None,
+        fg=None,
+        border="none",
+        hover_bg=None,
+        hover_border=None,
+        radius=6,
+        padding="5px 12px",
+        bold=True,
+    ):
+        background = bg or cls.HEADER
+        text_color = fg or cls.TEXT_ON_DARK
+        weight_rule = "font-weight: bold;" if bold else ""
+        hover_parts = []
+        if hover_bg:
+            hover_parts.append(f"background-color: {hover_bg};")
+        if hover_border:
+            hover_parts.append(f"border-color: {hover_border};")
+        hover_rule = (
+            f"QPushButton:hover {{ {' '.join(hover_parts)} }}"
+            if hover_parts
+            else ""
+        )
+        return f"""
+            QPushButton {{
+                background-color: {background};
+                color: {text_color};
+                border: {border};
+                border-radius: {radius}px;
+                padding: {padding};
+                {weight_rule}
+            }}
+            {hover_rule}
+        """
+
+    @classmethod
+    def icon_button_stylesheet(cls, color, hover_color=None, hover_bg=None, radius=3):
+        h_color = hover_color or cls.TEXT_ON_DARK
+        h_bg = hover_bg or cls.HOVER
+        return f"""
+            QPushButton {{
+                background: transparent;
+                color: {color};
+                border: none;
+                padding: 0px;
+            }}
+            QPushButton:hover {{
+                color: {h_color};
+                background: {h_bg};
+                border-radius: {radius}px;
+            }}
+        """
 
     @classmethod
     def deadline_color(cls, days):

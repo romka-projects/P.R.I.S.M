@@ -44,12 +44,13 @@ class TaskTrackerDashboard(QWidget):
         self.start_date_label = QLabel("-")
         self.start_date_label.setFont(AppTheme.font(13, "bold"))
         self.start_date_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.start_date_label.setStyleSheet(f"""
-            background-color: {AppTheme.SUCCESS_TEXT};
-            color: {AppTheme.TEXT_ON_DARK};
-            border-radius: 8px;
-            padding: 12px 6px;
-        """)
+        self.start_date_label.setStyleSheet(
+            AppTheme.badge_stylesheet(
+                AppTheme.SUCCESS_TEXT,
+                radius=8,
+                padding="12px 6px",
+            )
+        )
         s_layout.addWidget(self.start_date_label)
         s_layout.addStretch()
         layout.addWidget(start_card, stretch=2)
@@ -111,28 +112,21 @@ class TaskTrackerDashboard(QWidget):
     def create_dashboard_card(self, title):
         card = QFrame()
         card.setObjectName("DashCard")
-        card.setStyleSheet(f"""
-            QFrame#DashCard {{
-                background-color: {AppTheme.CARD};
-                border: 1px solid {AppTheme.BORDER};
-                border-radius: 10px;
-            }}
-        """)
+        card.setStyleSheet(AppTheme.card_stylesheet("DashCard"))
         return card
 
     def create_trend_mode_button(self, text, mode):
         btn = QPushButton(text)
         btn.setFont(AppTheme.font(8, "bold"))
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn.setStyleSheet(f"""
-            QPushButton {{
-                background-color: {AppTheme.HEADER};
-                color: {AppTheme.TEXT_ON_DARK};
-                border: 1px solid {AppTheme.BORDER};
-                border-radius: 4px;
-                padding: 3px 8px;
-            }}
-        """)
+        btn.setStyleSheet(
+            AppTheme.button_stylesheet(
+                bg=AppTheme.HEADER,
+                border=f"1px solid {AppTheme.BORDER}",
+                radius=4,
+                padding="3px 8px",
+            )
+        )
         btn.clicked.connect(lambda: self.set_trend_mode(mode))
         return btn
 
@@ -161,13 +155,11 @@ class TaskTrackerDashboard(QWidget):
                 continue
             is_active = (self.trend_mode == mode)
             bg = AppTheme.PRIMARY if is_active else AppTheme.HEADER
-            btn.setStyleSheet(f"""
-                QPushButton {{
-                    background-color: {bg};
-                    color: {AppTheme.TEXT_ON_DARK};
-                    border: 1px solid {AppTheme.BORDER};
-                    border-radius: 4px;
-                    padding: 3px 8px;
-                    font-weight: bold;
-                }}
-            """)
+            btn.setStyleSheet(
+                AppTheme.button_stylesheet(
+                    bg=bg,
+                    border=f"1px solid {AppTheme.BORDER}",
+                    radius=4,
+                    padding="3px 8px",
+                )
+            )

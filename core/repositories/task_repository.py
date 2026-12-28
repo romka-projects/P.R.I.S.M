@@ -2,12 +2,12 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta
 
 from core.date_utils import DateUtils
-from core.models import TaskRecord
+from core.models import TaskRecord, VALID_RECURRENCES
 from core.repositories.base import BaseRepository
 
 
 class TaskRepository(BaseRepository):
-    VALID_RECURRENCES = ("daily", "weekly", "monthly")
+    VALID_RECURRENCES = VALID_RECURRENCES
 
     @staticmethod
     def _now_timestamp():

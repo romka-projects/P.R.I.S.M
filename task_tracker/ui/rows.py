@@ -24,17 +24,16 @@ class TaskRow(QFrame):
     def render(self):
         status_color = AppTheme.SUCCESS_TEXT if self.task.completed else self.accent
 
-        self.setStyleSheet(f"""
-            QFrame#TaskRowCard {{
-                background-color: {AppTheme.CARD_ALT};
-                border: 1px solid {AppTheme.BORDER_SOFT};
-                border-radius: 6px;
-            }}
-            QFrame#TaskRowCard:hover {{
-                border-color: {AppTheme.BORDER};
-            }}
-        """)
         self.setObjectName("TaskRowCard")
+        self.setStyleSheet(
+            AppTheme.card_stylesheet(
+                "TaskRowCard",
+                bg=AppTheme.CARD_ALT,
+                border=AppTheme.BORDER_SOFT,
+                hover_border=AppTheme.BORDER,
+                radius=6,
+            )
+        )
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 6, 0)
@@ -43,12 +42,7 @@ class TaskRow(QFrame):
         # Left status strip
         strip = QFrame()
         strip.setFixedWidth(4)
-        strip.setStyleSheet(f"""
-            background-color: {status_color};
-            border-top-left-radius: 5px;
-            border-bottom-left-radius: 5px;
-            border: none;
-        """)
+        strip.setStyleSheet(AppTheme.status_strip_stylesheet(status_color))
         layout.addWidget(strip)
 
         # Checkbox
@@ -72,9 +66,9 @@ class TaskRow(QFrame):
         f = AppTheme.font(9, "bold")
         if self.task.completed:
             f.setStrikeOut(True)
-            self.title_label.setStyleSheet("color: #8b949e; background: transparent;")
+            self.title_label.setStyleSheet(f"color: {AppTheme.TEXT_MUTED}; background: transparent;")
         else:
-            self.title_label.setStyleSheet("color: #f0f6fc; background: transparent;")
+            self.title_label.setStyleSheet(f"color: {AppTheme.TEXT}; background: transparent;")
         self.title_label.setFont(f)
         self.title_label.setWordWrap(True)
         b_layout.addWidget(self.title_label)
@@ -90,13 +84,7 @@ class TaskRow(QFrame):
             for text, color in badges:
                 b_lbl = QLabel(text)
                 b_lbl.setFont(AppTheme.font(7, "bold"))
-                b_lbl.setStyleSheet(f"""
-                    background-color: {color};
-                    color: {AppTheme.TEXT_ON_DARK};
-                    border-radius: 3px;
-                    padding: 1px 4px;
-                    border: none;
-                """)
+                b_lbl.setStyleSheet(AppTheme.badge_stylesheet(color))
                 badge_layout.addWidget(b_lbl)
             badge_layout.addStretch()
             b_layout.addWidget(badge_box)
@@ -108,19 +96,7 @@ class TaskRow(QFrame):
         edit_btn.setFixedSize(22, 22)
         edit_btn.setFont(AppTheme.font(8, "bold"))
         edit_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        edit_btn.setStyleSheet(f"""
-            QPushButton {{
-                background: transparent;
-                color: {AppTheme.INFO};
-                border: none;
-                padding: 0px;
-            }}
-            QPushButton:hover {{
-                color: {AppTheme.TEXT_ON_DARK};
-                background: {AppTheme.HOVER};
-                border-radius: 3px;
-            }}
-        """)
+        edit_btn.setStyleSheet(AppTheme.icon_button_stylesheet(AppTheme.INFO))
         edit_btn.clicked.connect(self.start_edit)
         layout.addWidget(edit_btn)
 
@@ -128,19 +104,12 @@ class TaskRow(QFrame):
         del_btn.setFixedSize(22, 22)
         del_btn.setFont(AppTheme.font(8, "bold"))
         del_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        del_btn.setStyleSheet(f"""
-            QPushButton {{
-                background: transparent;
-                color: {AppTheme.TEXT_DIM};
-                border: none;
-                padding: 0px;
-            }}
-            QPushButton:hover {{
-                color: {AppTheme.WARNING};
-                background: {AppTheme.HOVER};
-                border-radius: 3px;
-            }}
-        """)
+        del_btn.setStyleSheet(
+            AppTheme.icon_button_stylesheet(
+                AppTheme.TEXT_DIM,
+                hover_color=AppTheme.WARNING,
+            )
+        )
         del_btn.clicked.connect(lambda: self.actions.delete_task(self.task.id))
         layout.addWidget(del_btn)
 
@@ -185,15 +154,13 @@ class TaskRow(QFrame):
 
         save_btn = QPushButton("Salva")
         save_btn.setFont(AppTheme.font(8, "bold"))
-        save_btn.setStyleSheet(f"""
-            QPushButton {{
-                background-color: {AppTheme.SUCCESS};
-                color: {AppTheme.TEXT_ON_DARK};
-                border: none;
-                border-radius: 4px;
-                padding: 3px 8px;
-            }}
-        """)
+        save_btn.setStyleSheet(
+            AppTheme.button_stylesheet(
+                bg=AppTheme.SUCCESS,
+                radius=4,
+                padding="3px 8px",
+            )
+        )
         save_btn.clicked.connect(save)
         self.body_widget.layout().addWidget(save_btn)
         e_title.setFocus()
@@ -207,14 +174,15 @@ class ExamRow(QFrame):
         self.render()
 
     def render(self):
-        self.setStyleSheet(f"""
-            QFrame#ExamRowCard {{
-                background-color: {AppTheme.CARD_ALT};
-                border: 1px solid {AppTheme.BORDER_SOFT};
-                border-radius: 6px;
-            }}
-        """)
         self.setObjectName("ExamRowCard")
+        self.setStyleSheet(
+            AppTheme.card_stylesheet(
+                "ExamRowCard",
+                bg=AppTheme.CARD_ALT,
+                border=AppTheme.BORDER_SOFT,
+                radius=6,
+            )
+        )
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 8, 0)
@@ -222,27 +190,16 @@ class ExamRow(QFrame):
 
         strip = QFrame()
         strip.setFixedWidth(4)
-        strip.setStyleSheet(f"""
-            background-color: {AppTheme.WARNING};
-            border-top-left-radius: 5px;
-            border-bottom-left-radius: 5px;
-            border: none;
-        """)
+        strip.setStyleSheet(AppTheme.status_strip_stylesheet(AppTheme.WARNING))
         layout.addWidget(strip)
 
         badge = QLabel("E")
         badge.setFont(AppTheme.font(8, "bold"))
-        badge.setStyleSheet(f"""
-            background-color: {AppTheme.WARNING};
-            color: {AppTheme.TEXT_ON_DARK};
-            border-radius: 3px;
-            padding: 1px 5px;
-            border: none;
-        """)
+        badge.setStyleSheet(AppTheme.badge_stylesheet(AppTheme.WARNING, padding="1px 5px"))
         layout.addWidget(badge)
 
         title = QLabel(self.task.title)
         title.setFont(AppTheme.font(9, "bold"))
-        title.setStyleSheet("color: #f0f6fc; background: transparent; padding: 6px 0px;")
+        title.setStyleSheet(f"color: {AppTheme.TEXT}; background: transparent; padding: 6px 0px;")
         title.setWordWrap(True)
         layout.addWidget(title, stretch=1)

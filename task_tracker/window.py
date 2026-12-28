@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (
 
 from core.date_utils import DateUtils
 from ui.app_theme import AppTheme
-from .core.config import DAY_ACCENTS, DAY_NAMES, RECURRENCE_OPTIONS
+from .core.config import DAY_NAMES, RECURRENCE_OPTIONS
 from .core.data import TaskTrackerData
 from .ui.dashboard import TaskTrackerDashboard
 from .ui.day_column import TaskDayActions, TaskDayColumn
@@ -98,16 +98,12 @@ class TaskTrackerWindow(QWidget):
         h_layout.addWidget(btn_next)
 
         btn_plan = self.create_nav_button("Piano", self.app.windows.open_task_plan)
-        btn_plan.setStyleSheet(f"""
-            QPushButton {{
-                background-color: {AppTheme.PRIMARY};
-                color: {AppTheme.TEXT_ON_DARK};
-                border: none;
-                border-radius: 6px;
-                padding: 5px 14px;
-                font-weight: bold;
-            }}
-        """)
+        btn_plan.setStyleSheet(
+            AppTheme.button_stylesheet(
+                bg=AppTheme.PRIMARY,
+                padding="5px 14px",
+            )
+        )
         h_layout.addWidget(btn_plan)
 
         main_layout.addWidget(header)
@@ -132,20 +128,15 @@ class TaskTrackerWindow(QWidget):
         btn = QPushButton(text)
         btn.setFont(AppTheme.font(9, "bold"))
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn.setStyleSheet(f"""
-            QPushButton {{
-                background-color: {AppTheme.HEADER};
-                color: {AppTheme.TEXT_ON_DARK};
-                border: 1px solid {AppTheme.BORDER};
-                border-radius: 6px;
-                padding: 5px 12px;
-                font-weight: bold;
-            }}
-            QPushButton:hover {{
-                background-color: {AppTheme.HOVER};
-                border-color: {AppTheme.PRIMARY};
-            }}
-        """)
+        btn.setStyleSheet(
+            AppTheme.button_stylesheet(
+                bg=AppTheme.HEADER,
+                border=f"1px solid {AppTheme.BORDER}",
+                hover_bg=AppTheme.HOVER,
+                hover_border=AppTheme.PRIMARY,
+                padding="5px 12px",
+            )
+        )
         btn.clicked.connect(command)
         return btn
 
@@ -167,7 +158,7 @@ class TaskTrackerWindow(QWidget):
                 index,
                 day_date,
                 DAY_NAMES[index],
-                DAY_ACCENTS[index],
+                AppTheme.DAY_ACCENTS[index],
                 col_tasks,
                 self.day_actions,
             )

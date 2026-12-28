@@ -4,6 +4,19 @@ from typing import Dict, List, Optional, Tuple
 
 from core.date_utils import DateUtils
 
+TASK_KIND = "task"
+EXAM_KIND = "exam"
+
+RECURRENCE_NONE = ""
+RECURRENCE_DAILY = "daily"
+RECURRENCE_WEEKLY = "weekly"
+RECURRENCE_MONTHLY = "monthly"
+VALID_RECURRENCES = (
+    RECURRENCE_DAILY,
+    RECURRENCE_WEEKLY,
+    RECURRENCE_MONTHLY,
+)
+
 
 @dataclass(frozen=True)
 class ExamRecord:
@@ -48,6 +61,69 @@ class TaskRecord:
     @property
     def date(self) -> Optional[date]:
         return DateUtils.parse(self.due_date)
+
+    @property
+    def is_recurring(self) -> bool:
+        return bool(self.recurring_id and self.recurrence)
+
+
+@dataclass(frozen=True)
+class TaskItem:
+    id: int
+    title: str
+    subject: str = ""
+    due_date: str = ""
+    completed: bool = False
+    kind: str = TASK_KIND
+    recurring_id: int = 0
+    recurrence: str = ""
+
+    @classmethod
+    def from_task(cls, task: TaskRecord) -> "TaskItem":
+        return cls(
+            id=task.id,
+            title=task.title,
+            subject=task.subject,
+            due_date=task.due_date,
+            completed=task.completed,
+            kind=TASK_KIND,
+            recurring_id=task.recurring_id,
+            recurrence=task.recurrence,
+        )
+
+    @classmethod
+    def from_exam(cls, exam: ExamRecord) -> "TaskItem":
+        return cls(
+            id=exam.id,
+            title=f"Esame: {exam.subject}",
+            subject=exam.subject,
+            due_date=exam.date_text,
+            completed=False,
+            kind=EXAM_KIND,
+        )
+
+    @property
+    def date(self) -> Optional[date]:
+        return DateUtils.parse(self.due_date)
+
+    @property
+    def is_task(self) -> bool:
+        return self.kind == TASK_KIND
+
+    @property
+    def is_exam(self) -> bool:
+        return self.kind == EXAM_KIND
+
+    @property
+    def is_recurring(self) -> bool:
+        return bool(self.recurring_id and self.recurrence)
+
+    def sort_key(self) -> Tuple[int, bool, str]:
+        return (
+            0 if self.is_exam else 1,
+            self.completed,
+            self.title.casefold(),
+        )
 
 
 @dataclass(frozen=True)

@@ -2,8 +2,8 @@ from calendar import monthrange
 from collections import defaultdict
 from datetime import date, timedelta
 
+from core.models import TaskItem
 from .config import DAY_NAMES
-from .models import EXAM_KIND, TASK_KIND, TaskItem
 
 
 class TaskTrackerData:
@@ -23,34 +23,14 @@ class TaskTrackerData:
             if parsed_date is None or not (week_start <= parsed_date <= week_end):
                 continue
 
-            tasks_by_day[parsed_date].append(
-                TaskItem(
-                    task.id,
-                    task.title,
-                    task.subject,
-                    task.due_date,
-                    task.completed,
-                    TASK_KIND,
-                    task.recurring_id,
-                    task.recurrence,
-                )
-            )
+            tasks_by_day[parsed_date].append(TaskItem.from_task(task))
 
         for exam in self.db.exams.get_pending():
             parsed_date = exam.date
             if parsed_date is None or not (week_start <= parsed_date <= week_end):
                 continue
 
-            tasks_by_day[parsed_date].append(
-                TaskItem(
-                    exam.id,
-                    f"Esame: {exam.subject}",
-                    exam.subject,
-                    exam.date_text,
-                    False,
-                    EXAM_KIND,
-                )
-            )
+            tasks_by_day[parsed_date].append(TaskItem.from_exam(exam))
 
         for day_tasks in tasks_by_day.values():
             day_tasks.sort(key=lambda task: task.sort_key())

@@ -61,19 +61,14 @@ class TaskInputForm(QWidget):
         self.toggle_button = QPushButton("+ Task")
         self.toggle_button.setFont(AppTheme.font(8, "bold"))
         self.toggle_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.toggle_button.setStyleSheet(f"""
-            QPushButton {{
-                background-color: {self.accent};
-                color: {AppTheme.TEXT_ON_DARK};
-                border: none;
-                border-radius: 5px;
-                padding: 4px;
-                font-weight: bold;
-            }}
-            QPushButton:hover {{
-                background-color: {self.accent}dd;
-            }}
-        """)
+        self.toggle_button.setStyleSheet(
+            AppTheme.button_stylesheet(
+                bg=self.accent,
+                hover_bg=f"{self.accent}dd",
+                radius=5,
+                padding="4px",
+            )
+        )
         self.toggle_button.clicked.connect(self.toggle)
         layout.addWidget(self.toggle_button)
 
@@ -107,15 +102,13 @@ class TaskInputForm(QWidget):
         add_btn.setFixedSize(26, 26)
         add_btn.setFont(AppTheme.font(9, "bold"))
         add_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        add_btn.setStyleSheet(f"""
-            QPushButton {{
-                background-color: {self.accent};
-                color: {AppTheme.TEXT_ON_DARK};
-                border: none;
-                border-radius: 4px;
-                font-weight: bold;
-            }}
-        """)
+        add_btn.setStyleSheet(
+            AppTheme.button_stylesheet(
+                bg=self.accent,
+                radius=4,
+                padding="0px",
+            )
+        )
         add_btn.clicked.connect(self.submit)
         row.addWidget(add_btn)
 

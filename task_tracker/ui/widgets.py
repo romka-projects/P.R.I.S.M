@@ -184,8 +184,8 @@ class TrendLineChart(QWidget):
             fill_path.closeSubpath()
 
             grad = QLinearGradient(0, top, 0, bottom)
-            grad.setColorAt(0, QColor(56, 189, 248, 80))
-            grad.setColorAt(1, QColor(56, 189, 248, 5))
+            grad.setColorAt(0, AppTheme.color_with_alpha(AppTheme.CHART_AREA, 80))
+            grad.setColorAt(1, AppTheme.color_with_alpha(AppTheme.CHART_AREA, 5))
             painter.fillPath(fill_path, grad)
 
             # Line stroke
