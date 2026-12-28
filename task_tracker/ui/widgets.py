@@ -1,6 +1,6 @@
 from PySide6.QtCore import Qt, QRectF, QPointF
 from PySide6.QtGui import (
-    QPainter, QColor, QFont, QPen, QPainterPath, QLinearGradient
+    QPainter, QColor, QPen, QPainterPath, QLinearGradient
 )
 from PySide6.QtWidgets import QWidget
 

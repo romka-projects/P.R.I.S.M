@@ -43,11 +43,21 @@ class ExamService:
         self.exams.mark_done_by_subject(subject)
         self.exams.remove_forecast(subject)
 
-    def delete_many(self, exam_ids):
+    def delete_many(self, exam_ids, subject=None):
         self.exams.delete_many(exam_ids)
+        if subject:
+            self.exams.remove_forecast(subject)
 
-    def delete(self, exam_id):
+    def delete(self, exam_id, subject=None):
         self.exams.delete(exam_id)
+        if subject and not self.exams.has_pending_dates_for_subject(subject):
+            self.exams.remove_forecast(subject)
+
+    def has_any_forecast(self):
+        return (
+            self.exams.count_forecast() > 0
+            or self.exams.count_all_forecast_records() > 0
+        )
 
     def add_to_forecast(self, subject):
         self.exams.add_forecast(subject)

@@ -1,7 +1,7 @@
 from collections import defaultdict
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QWidget, QScrollArea, QVBoxLayout, QHBoxLayout, QLabel, QFrame
+    QWidget, QScrollArea, QVBoxLayout, QLabel
 )
 
 from core.date_utils import DateUtils

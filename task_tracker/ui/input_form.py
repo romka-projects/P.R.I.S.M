@@ -1,6 +1,6 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QFrame, QVBoxLayout, QHBoxLayout, QPushButton, QLineEdit, QComboBox, QWidget
+    QVBoxLayout, QHBoxLayout, QPushButton, QLineEdit, QComboBox, QWidget
 )
 
 from ui.app_theme import AppTheme

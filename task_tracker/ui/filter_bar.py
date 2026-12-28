@@ -1,5 +1,4 @@
 from datetime import date
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QWidget, QHBoxLayout, QLineEdit, QCheckBox
 )

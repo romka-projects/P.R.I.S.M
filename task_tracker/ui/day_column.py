@@ -4,7 +4,6 @@ from PySide6.QtWidgets import (
     QFrame, QVBoxLayout, QHBoxLayout, QLabel, QScrollArea, QWidget
 )
 
-from core.date_utils import DateUtils
 from ui.app_theme import AppTheme
 from .input_form import TaskInputForm
 from .rows import ExamRow, TaskRow
