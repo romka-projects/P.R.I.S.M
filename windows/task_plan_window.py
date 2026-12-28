@@ -1,12 +1,10 @@
 from datetime import date, timedelta
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QCheckBox,
-    QPushButton, QFrame, QMessageBox, QScrollArea
-)
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMessageBox, QVBoxLayout, QWidget
 
 from task_tracker.core.study_plan import StudyPlanGenerator
 from ui.app_theme import AppTheme
+from windows.task_plan_controls import TaskPlanControls
 from windows.task_plan_preview import TaskPlanPreview
 from windows.task_plan_settings import TaskPlanSettings
 
@@ -43,6 +41,7 @@ class TaskPlanWindow(QWidget):
         self.setMinimumSize(820, 640)
         AppTheme.apply_window(self)
 
+        self.controls = None
         self.mode_combo = None
         self.horizon_combo = None
         self.include_short_plan_cb = None
@@ -61,176 +60,51 @@ class TaskPlanWindow(QWidget):
         main_layout.setContentsMargins(24, 20, 24, 24)
         main_layout.setSpacing(14)
 
-        # Header Title
         title = QLabel("Generatore Automatico Piano Task")
         title.setFont(AppTheme.font(15, "bold"))
-        title.setStyleSheet("color: #f0f6fc; letter-spacing: -0.3px; background: transparent;")
+        title.setStyleSheet(
+            f"color: {AppTheme.TEXT}; letter-spacing: -0.3px; background: transparent;"
+        )
         main_layout.addWidget(title)
 
-        # Split Layout: Left Controls, Right Preview
         split_layout = QHBoxLayout()
         split_layout.setSpacing(16)
 
-        # Left Controls Card
-        left_card = QFrame()
-        left_card.setObjectName("PlanControlsCard")
-        left_card.setStyleSheet(f"""
-            QFrame#PlanControlsCard {{
-                background-color: {AppTheme.CARD};
-                border: 1px solid {AppTheme.BORDER};
-                border-radius: 10px;
-            }}
-        """)
-        left_scroll = QScrollArea()
-        left_scroll.setWidgetResizable(True)
-        left_scroll.setStyleSheet("QScrollArea { border: none; background: transparent; }")
+        self.controls = TaskPlanControls(
+            settings=self.settings,
+            horizon_options=self.HORIZON_OPTIONS,
+            mode_steps=self.MODE_STEPS,
+            step_labels=self.STEP_LABELS,
+            on_mode_change=self.apply_mode,
+            on_options_changed=self.on_options_changed,
+            on_refresh=self.refresh_preview,
+            on_generate=self.generate_tasks,
+        )
+        self.mode_combo = self.controls.mode_combo
+        self.horizon_combo = self.controls.horizon_combo
+        self.include_short_plan_cb = self.controls.include_short_plan_cb
+        self.difficulty_combo = self.controls.difficulty_combo
+        self.max_daily_combo = self.controls.max_daily_combo
+        self.excluded_day_cbs = self.controls.excluded_day_cbs
+        self.step_cbs = self.controls.step_cbs
+        split_layout.addWidget(self.controls, stretch=5)
 
-        left_content = QWidget()
-        left_content.setStyleSheet("background: transparent;")
-        ctrl_layout = QVBoxLayout(left_content)
-        ctrl_layout.setContentsMargins(18, 16, 18, 18)
-        ctrl_layout.setSpacing(14)
-
-        # Mode Selector
-        ctrl_layout.addWidget(self.create_section_label("Modalità di Studio"))
-        self.mode_combo = QComboBox()
-        self.mode_combo.addItems(list(self.MODE_STEPS.keys()))
-        self.mode_combo.setCurrentText(self.settings.mode())
-        self.mode_combo.currentTextChanged.connect(lambda _: self.apply_mode())
-        ctrl_layout.addWidget(self.mode_combo)
-
-        # Horizon Selector
-        ctrl_layout.addWidget(self.create_section_label("Orizzonte Temporale Esami"))
-        self.horizon_combo = QComboBox()
-        self.horizon_combo.addItems(list(self.HORIZON_OPTIONS.keys()))
-        self.horizon_combo.setCurrentText(self.settings.horizon_label())
-        self.horizon_combo.currentTextChanged.connect(lambda _: self.on_options_changed())
-        ctrl_layout.addWidget(self.horizon_combo)
-
-        # Steps Checkboxes
-        ctrl_layout.addWidget(self.create_section_label("Step da Generare"))
-        saved_offsets = self.settings.step_offsets()
-        for offset, label in self.STEP_LABELS:
-            cb = QCheckBox(label)
-            cb.setChecked(offset in saved_offsets)
-            cb.setCursor(Qt.CursorShape.PointingHandCursor)
-            cb.stateChanged.connect(lambda _: self.on_options_changed())
-            self.step_cbs[offset] = cb
-            ctrl_layout.addWidget(cb)
-
-        # Short Plan Checkbox
-        self.include_short_plan_cb = QCheckBox("Aggiungi piano rapido per esami entro 6 giorni")
-        self.include_short_plan_cb.setChecked(self.settings.include_short_plan())
-        self.include_short_plan_cb.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.include_short_plan_cb.stateChanged.connect(lambda _: self.on_options_changed())
-        ctrl_layout.addWidget(self.include_short_plan_cb)
-
-        # Intelligent Distribution
-        ctrl_layout.addWidget(self.create_section_label("Distribuzione Intelligente Carico"))
-        dist_row = QHBoxLayout()
-        dist_row.setSpacing(10)
-
-        self.difficulty_combo = QComboBox()
-        self.difficulty_combo.addItems(["Leggera", "Normale", "Intensa"])
-        self.difficulty_combo.setCurrentText(self.settings.difficulty())
-        self.difficulty_combo.currentTextChanged.connect(lambda _: self.on_options_changed())
-        dist_row.addWidget(self.difficulty_combo, stretch=1)
-
-        self.max_daily_combo = QComboBox()
-        self.max_daily_combo.addItems([f"Max {v} task/gg" for v in range(1, 11)])
-        self.max_daily_combo.setCurrentIndex(self.settings.max_tasks_per_day() - 1)
-        self.max_daily_combo.currentIndexChanged.connect(lambda _: self.on_options_changed())
-        dist_row.addWidget(self.max_daily_combo, stretch=1)
-        ctrl_layout.addLayout(dist_row)
-
-        # Excluded weekdays
-        days_box = QWidget()
-        days_box.setStyleSheet("background: transparent;")
-        days_layout = QHBoxLayout(days_box)
-        days_layout.setContentsMargins(0, 4, 0, 0)
-        days_layout.setSpacing(4)
-        excluded = self.settings.excluded_weekdays()
-        for idx, name in enumerate(("L", "M", "M", "G", "V", "S", "D")):
-            d_cb = QCheckBox(name)
-            d_cb.setChecked(idx in excluded)
-            d_cb.setFont(AppTheme.font(8, "bold"))
-            d_cb.setCursor(Qt.CursorShape.PointingHandCursor)
-            d_cb.stateChanged.connect(lambda _: self.on_options_changed())
-            self.excluded_day_cbs[idx] = d_cb
-            days_layout.addWidget(d_cb)
-        ctrl_layout.addWidget(days_box)
-
-        # Actions Row
-        actions_row = QHBoxLayout()
-        actions_row.setSpacing(10)
-
-        refresh_btn = QPushButton("Aggiorna")
-        refresh_btn.setFont(AppTheme.font(9, "bold"))
-        refresh_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        refresh_btn.clicked.connect(self.refresh_preview)
-        actions_row.addWidget(refresh_btn)
-
-        generate_btn = QPushButton("Genera Task")
-        generate_btn.setFont(AppTheme.font(9, "bold"))
-        generate_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        generate_btn.setStyleSheet(f"""
-            QPushButton {{
-                background-color: {AppTheme.SUCCESS_TEXT};
-                color: {AppTheme.TEXT_ON_DARK};
-                border: none;
-                border-radius: 6px;
-                padding: 8px 16px;
-                font-weight: bold;
-            }}
-            QPushButton:hover {{
-                background-color: {AppTheme.SUCCESS_TEXT}dd;
-            }}
-        """)
-        generate_btn.clicked.connect(self.generate_tasks)
-        actions_row.addWidget(generate_btn)
-
-        ctrl_layout.addLayout(actions_row)
-
-        left_scroll.setWidget(left_content)
-        l_wrap = QVBoxLayout(left_card)
-        l_wrap.setContentsMargins(0, 0, 0, 0)
-        l_wrap.addWidget(left_scroll)
-        split_layout.addWidget(left_card, stretch=5)
-
-        # Right Preview Card
         right_card = QFrame()
         right_card.setObjectName("PlanPreviewCard")
-        right_card.setStyleSheet(f"""
-            QFrame#PlanPreviewCard {{
-                background-color: {AppTheme.CARD};
-                border: 1px solid {AppTheme.BORDER};
-                border-radius: 10px;
-            }}
-        """)
+        right_card.setStyleSheet(AppTheme.card_stylesheet("PlanPreviewCard"))
         self.preview = TaskPlanPreview(right_card, self.on_exam_selection_changed)
         split_layout.addWidget(right_card, stretch=6)
 
         main_layout.addLayout(split_layout)
 
     def create_section_label(self, text):
-        lbl = QLabel(text)
-        lbl.setFont(AppTheme.font(9, "bold"))
-        lbl.setStyleSheet(f"color: {AppTheme.TEXT_MUTED}; background: transparent;")
-        return lbl
+        return TaskPlanControls.create_section_label(text)
 
     def selected_step_offsets(self):
-        return [
-            offset
-            for offset, cb in self.step_cbs.items()
-            if cb.isChecked()
-        ]
+        return self.controls.selected_step_offsets()
 
     def apply_mode(self):
-        selected_offsets = self.MODE_STEPS.get(
-            self.mode_combo.currentText(), self.MODE_STEPS["Completo"]
-        )
-        for offset, cb in self.step_cbs.items():
-            cb.setChecked(offset in selected_offsets)
+        self.controls.apply_mode_selection()
         self.on_options_changed()
 
     def on_options_changed(self):
@@ -245,31 +119,29 @@ class TaskPlanWindow(QWidget):
         return self.preview.selected_ids() if self.preview else []
 
     def get_config(self):
+        values = self.controls.read_values()
         return {
-            "horizon_days": self.HORIZON_OPTIONS.get(self.horizon_combo.currentText(), 0),
-            "step_offsets": self.selected_step_offsets(),
-            "include_short_plan": self.include_short_plan_cb.isChecked(),
+            "horizon_days": values["horizon_days"],
+            "step_offsets": values["step_offsets"],
+            "include_short_plan": values["include_short_plan"],
             "selected_exam_ids": self.get_selected_exam_ids(),
-            "difficulty": self.difficulty_combo.currentText(),
-            "max_tasks_per_day": self.max_daily_combo.currentIndex() + 1,
-            "excluded_weekdays": [
-                day for day, cb in self.excluded_day_cbs.items() if cb.isChecked()
-            ],
+            "difficulty": values["difficulty"],
+            "max_tasks_per_day": values["max_tasks_per_day"],
+            "excluded_weekdays": values["excluded_weekdays"],
         }
 
     def save_settings(self):
+        values = self.controls.read_values()
         self.settings.save(
             {
-                "horizon_label": self.horizon_combo.currentText(),
-                "mode": self.mode_combo.currentText(),
-                "include_short_plan": self.include_short_plan_cb.isChecked(),
-                "step_offsets": self.selected_step_offsets(),
+                "horizon_label": values["horizon_label"],
+                "mode": values["mode"],
+                "include_short_plan": values["include_short_plan"],
+                "step_offsets": values["step_offsets"],
                 "selected_exam_ids": self.get_selected_exam_ids(),
-                "difficulty": self.difficulty_combo.currentText(),
-                "max_tasks_per_day": self.max_daily_combo.currentIndex() + 1,
-                "excluded_weekdays": [
-                    day for day, cb in self.excluded_day_cbs.items() if cb.isChecked()
-                ],
+                "difficulty": values["difficulty"],
+                "max_tasks_per_day": values["max_tasks_per_day"],
+                "excluded_weekdays": values["excluded_weekdays"],
             }
         )
 
