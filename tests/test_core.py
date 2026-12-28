@@ -1,7 +1,9 @@
 import os
+from pathlib import Path
+import sqlite3
 import tempfile
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from core.database_manager import DatabaseManager
 from core.date_utils import DateUtils
@@ -271,6 +273,108 @@ class DatabaseServiceTests(unittest.TestCase):
 
         self.assertEqual(len(remaining), 1)
         self.assertTrue(remaining[0].completed)
+
+    def test_database_backup_creates_timestamped_file_and_rotates_old_backups(self):
+        self.exams.add("Biologia", "20-10-2099")
+        self.db.tasks.add("Ripasso capitolo 1", "Biologia", "15-10-2099")
+
+        with tempfile.TemporaryDirectory() as backup_dir:
+            base_time = datetime(2026, 12, 28, 10, 0, 0)
+            created_paths = []
+            for idx in range(5):
+                ts = base_time + timedelta(seconds=idx * 5)
+                path = self.db.backups.create_backup(
+                    backup_dir=backup_dir,
+                    max_backups=3,
+                    timestamp=ts,
+                )
+                os.utime(path, (ts.timestamp(), ts.timestamp()))
+                created_paths.append(path)
+
+            remaining = self.db.list_backups(backup_dir=backup_dir)
+            self.assertEqual(len(remaining), 3)
+            self.assertEqual(
+                {p.name for p in remaining},
+                {p.name for p in created_paths[-3:]},
+            )
+
+            verify_conn = sqlite3.connect(str(remaining[0]))
+            try:
+                exam_names = {
+                    row[0] for row in verify_conn.execute("SELECT nome FROM esami")
+                }
+                task_titles = {
+                    row[0] for row in verify_conn.execute("SELECT titolo FROM tasks")
+                }
+            finally:
+                verify_conn.close()
+            self.assertIn("Biologia", exam_names)
+            self.assertIn("Ripasso capitolo 1", task_titles)
+
+    def test_daily_backup_runs_at_most_once_per_day(self):
+        with tempfile.TemporaryDirectory() as backup_dir:
+            first = self.db.backups.create_daily_backup(
+                backup_dir=backup_dir,
+                today=date.today(),
+            )
+            second = self.db.backups.create_daily_backup(
+                backup_dir=backup_dir,
+                today=date.today(),
+            )
+
+            self.assertIsNotNone(first)
+            self.assertTrue(first.exists())
+            self.assertIsNone(second)
+            self.assertEqual(len(self.db.list_backups(backup_dir=backup_dir)), 1)
+
+    def test_export_and_import_sqlite_database_creates_safety_backup(self):
+        self.exams.add("Fisica", "10-11-2099")
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            export_path = Path(tmp_dir) / "exported.db"
+            backup_dir = Path(tmp_dir) / "safety_backups"
+            self.db.export_database(export_path)
+            self.assertTrue(export_path.is_file())
+
+            self.exams.add("Chimica", "12-11-2099")
+            self.assertEqual(len(self.db.exams.get_pending()), 2)
+
+            safety_backup = self.db.import_database(export_path, backup_dir=backup_dir)
+            self.assertTrue(safety_backup.is_file())
+            self.assertEqual(len(self.db.list_backups(backup_dir=backup_dir)), 1)
+
+            subjects = {exam.subject for exam in self.db.exams.get_pending()}
+            self.assertEqual(subjects, {"Fisica"})
+
+    def test_export_and_import_json_roundtrip(self):
+        self.exams.add("Genetica", "15-11-2099")
+        self.db.tasks.add("Schemi genetica", "Genetica", "10-11-2099")
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            json_path = Path(tmp_dir) / "export.json"
+            backup_dir = Path(tmp_dir) / "backups"
+            self.db.export_database(json_path)
+
+            self.exams.add("Informatica", "22-11-2099")
+            self.db.import_database(json_path, backup_dir=backup_dir)
+
+            subjects = {exam.subject for exam in self.db.exams.get_pending()}
+            titles = {task.title for task in self.db.tasks.get_all(ensure_recurring=False)}
+            self.assertEqual(subjects, {"Genetica"})
+            self.assertIn("Schemi genetica", titles)
+
+    def test_import_rejects_invalid_file_without_corrupting_db(self):
+        self.exams.add("Anatomia", "18-11-2099")
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            bad_file = Path(tmp_dir) / "corrupt.db"
+            bad_file.write_text("not a sqlite database", encoding="utf-8")
+
+            with self.assertRaises(ValueError):
+                self.db.import_database(bad_file, backup_dir=Path(tmp_dir) / "backups")
+
+            subjects = {exam.subject for exam in self.db.exams.get_pending()}
+            self.assertEqual(subjects, {"Anatomia"})
 
 
 if __name__ == "__main__":

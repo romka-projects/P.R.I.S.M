@@ -1,15 +1,17 @@
 import os
+from pathlib import Path
+import tempfile
 import unittest
-from datetime import date
 from unittest.mock import patch
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QRect, QSettings, Qt
+from PySide6.QtGui import QKeySequence
+from PySide6.QtWidgets import QApplication, QWidget
 
 from app.exam_app import ExamApp
-from core.database_manager import DatabaseManager
-from core.date_utils import DateUtils
+from app.window_coordinator import WindowCoordinator
 from windows.calendar_window import CalendarWindow
 from windows.statistics_window import StatisticsWindow
 from windows.study_plan_window import StudyPlanWindow
@@ -23,10 +25,14 @@ class PySide6UITests(unittest.TestCase):
         cls.qt_app = QApplication.instance() or QApplication([])
 
     def setUp(self):
+        self._settings_dir = tempfile.TemporaryDirectory()
         self.app = ExamApp()
+        ini_path = Path(self._settings_dir.name) / "prism_test_settings.ini"
+        self.app.windows.settings = QSettings(str(ini_path), QSettings.Format.IniFormat)
 
     def tearDown(self):
         self.app.on_closing()
+        self._settings_dir.cleanup()
 
     def test_exam_app_initialization(self):
         self.assertIsNotNone(self.app.root)
@@ -211,6 +217,86 @@ class PySide6UITests(unittest.TestCase):
         tracker_win.show_next_week()
         tracker_win.show_current_week()
         tracker_win.close()
+
+    def test_window_state_persistence_saves_and_restores_geometry_and_state(self):
+        ini_path = Path(self._settings_dir.name) / "window_state.ini"
+        settings = QSettings(str(ini_path), QSettings.Format.IniFormat)
+        coordinator = WindowCoordinator(self.app, settings=settings)
+        screens = [QRect(0, 0, 1920, 1080)]
+
+        source_win = QWidget()
+        source_win.setGeometry(140, 110, 980, 680)
+        self.assertTrue(coordinator.save_window_state("calendar", source_win, force=True))
+        source_win.close()
+
+        restored_win = QWidget()
+        self.assertTrue(
+            coordinator.restore_window_state("calendar", restored_win, screens=screens)
+        )
+        self.assertEqual(restored_win.geometry(), QRect(140, 110, 980, 680))
+        self.assertFalse(bool(restored_win.windowState() & Qt.WindowState.WindowMaximized))
+        restored_win.close()
+
+        # Verify maximized state flag persistence
+        max_win = QWidget()
+        max_win.setGeometry(100, 80, 900, 600)
+        max_win.setWindowState(Qt.WindowState.WindowMaximized)
+        self.assertTrue(coordinator.save_window_state("statistics", max_win, force=True))
+        max_win.close()
+
+        restored_max = QWidget()
+        self.assertTrue(
+            coordinator.restore_window_state("statistics", restored_max, screens=screens)
+        )
+        self.assertTrue(bool(restored_max.windowState() & Qt.WindowState.WindowMaximized))
+        restored_max.close()
+
+    def test_window_state_persistence_brings_offscreen_window_back_into_view(self):
+        ini_path = Path(self._settings_dir.name) / "offscreen_state.ini"
+        settings = QSettings(str(ini_path), QSettings.Format.IniFormat)
+        coordinator = WindowCoordinator(self.app, settings=settings)
+
+        # Simulate a window previously placed on a disconnected second monitor
+        settings.beginGroup("windows/study_plan")
+        settings.setValue("x", 3600)
+        settings.setValue("y", 2100)
+        settings.setValue("width", 1100)
+        settings.setValue("height", 700)
+        settings.setValue("maximized", False)
+        settings.endGroup()
+        settings.sync()
+
+        available_screen = QRect(0, 0, 1366, 768)
+        win = QWidget()
+        self.assertTrue(
+            coordinator.restore_window_state(
+                "study_plan",
+                win,
+                screens=[available_screen],
+            )
+        )
+        restored = win.geometry()
+        self.assertTrue(available_screen.contains(restored))
+        win.close()
+
+    def test_menu_bar_and_shortcuts_are_registered(self):
+        self.assertIsNotNone(self.app.menus.menu_bar)
+        expected_shortcuts = {
+            "backup": "Ctrl+B",
+            "export_db": "Ctrl+E",
+            "import_db": "Ctrl+I",
+            "refresh": "F5",
+            "new_exam": "Ctrl+N",
+            "task_tracker": "Ctrl+T",
+            "study_plan": "Ctrl+P",
+            "task_plan": "Ctrl+Shift+P",
+            "calendar": "Ctrl+K",
+            "statistics": "Ctrl+Shift+S",
+        }
+        for key, shortcut in expected_shortcuts.items():
+            self.assertIn(key, self.app.menus.actions)
+            action = self.app.menus.actions[key]
+            self.assertEqual(action.shortcut(), QKeySequence(shortcut))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 import sqlite3
 from pathlib import Path
 
+from core.database_backup import DatabaseBackupManager
 from core.repositories import (
     ExamRepository,
     SettingsRepository,
@@ -24,6 +25,7 @@ class DatabaseManager:
         self.study_plans = StudyPlanRepository(self.conn)
         self.settings = SettingsRepository(self.conn)
         self.tasks = TaskRepository(self.conn)
+        self.backups = DatabaseBackupManager(self)
 
     def setup_database(self):
         self.cursor.execute("""
@@ -167,6 +169,37 @@ class DatabaseManager:
                 ("Triennale", item_name),
             )
         self.conn.commit()
+
+    def create_backup(self, backup_dir=None, max_backups=DatabaseBackupManager.DEFAULT_MAX_BACKUPS):
+        return self.backups.create_backup(backup_dir=backup_dir, max_backups=max_backups)
+
+    def create_daily_backup(
+        self,
+        backup_dir=None,
+        max_backups=DatabaseBackupManager.DEFAULT_MAX_BACKUPS,
+    ):
+        return self.backups.create_daily_backup(
+            backup_dir=backup_dir,
+            max_backups=max_backups,
+        )
+
+    def list_backups(self, backup_dir=None):
+        return self.backups.list_backups(backup_dir=backup_dir)
+
+    def export_database(self, destination_path):
+        return self.backups.export_database(destination_path)
+
+    def import_database(
+        self,
+        source_path,
+        backup_dir=None,
+        max_backups=DatabaseBackupManager.DEFAULT_MAX_BACKUPS,
+    ):
+        return self.backups.import_database(
+            source_path,
+            backup_dir=backup_dir,
+            max_backups=max_backups,
+        )
 
     def close(self):
         self.conn.close()

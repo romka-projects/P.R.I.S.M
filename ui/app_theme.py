@@ -12,6 +12,8 @@ class AppTheme:
     PANEL_ALT = "#21262d"
     HEADER = "#1f242c"
     HOVER = "#30363d"
+    CELL_SELECTED = "#21283b"
+    CELL_HOVER = "#262c36"
     BORDER = "#30363d"
     BORDER_SOFT = "#21262d"
     FOCUS = "#6366f1"
@@ -124,6 +126,7 @@ class AppTheme:
         fg=None,
         border="none",
         hover_bg=None,
+        hover_fg=None,
         hover_border=None,
         radius=6,
         padding="5px 12px",
@@ -135,6 +138,8 @@ class AppTheme:
         hover_parts = []
         if hover_bg:
             hover_parts.append(f"background-color: {hover_bg};")
+        if hover_fg:
+            hover_parts.append(f"color: {hover_fg};")
         if hover_border:
             hover_parts.append(f"border-color: {hover_border};")
         hover_rule = (
@@ -352,7 +357,22 @@ class AppTheme:
             border-color: {cls.PRIMARY};
         }}
 
-        /* Menu */
+        /* Menu Bar & Menu */
+        QMenuBar {{
+            background-color: {cls.CARD};
+            color: {cls.TEXT};
+            border-bottom: 1px solid {cls.BORDER_SOFT};
+            padding: 2px 8px;
+        }}
+        QMenuBar::item {{
+            background: transparent;
+            padding: 5px 10px;
+            border-radius: 4px;
+        }}
+        QMenuBar::item:selected {{
+            background-color: {cls.HOVER};
+            color: {cls.TEXT_ON_DARK};
+        }}
         QMenu {{
             background-color: {cls.CARD};
             color: {cls.TEXT};
